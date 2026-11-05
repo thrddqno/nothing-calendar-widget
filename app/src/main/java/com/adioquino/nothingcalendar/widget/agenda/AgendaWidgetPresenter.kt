@@ -67,6 +67,7 @@ class AgendaWidgetPresenter(
                 calendarColor = occurrence.calendarColor,
                 startsAt = occurrence.startsAt,
                 endsAt = occurrence.endsAt,
+                isOngoing = occurrence.isOngoing,
             )
         }
         return AgendaRenderModel(
@@ -93,4 +94,5 @@ data class AgendaRowModel(
     val calendarColor: Int?,
     val startsAt: Instant,
     val endsAt: Instant,
+    val isOngoing: Boolean = false,
 )

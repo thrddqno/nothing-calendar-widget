@@ -40,18 +40,22 @@ class WidgetLayoutGeometryTest {
     }
 
     @Test
-    fun bundledDotoFontLoadsAndMapsToDisplayRoles() {
+    fun bundledFontsLoadAndBitmapRolesUseImageViews() {
         assertNotNull(context.resources.getFont(R.font.doto_variable))
+        assertNotNull(context.resources.getFont(R.font.gas))
 
         val month = inflater.inflate(R.layout.widget_month, null, false)
         val today = inflater.inflate(R.layout.widget_today_agenda, null, false)
         val heading = month.findViewById<TextView>(R.id.month_title)
-        val display = today.findViewById<TextView>(R.id.today_day)
+        val display = today.findViewById<ImageView>(R.id.today_day_image)
+        val monthLabel = today.findViewById<ImageView>(R.id.today_month_image)
+        val weekdayLabel = today.findViewById<ImageView>(R.id.today_weekday_image)
 
         assertTrue(heading.fontVariationSettings.orEmpty().contains("wght"))
         assertTrue(heading.fontVariationSettings.orEmpty().contains("700"))
-        assertTrue(display.fontVariationSettings.orEmpty().contains("wght"))
-        assertTrue(display.fontVariationSettings.orEmpty().contains("800"))
+        assertNotNull(display)
+        assertNotNull(monthLabel)
+        assertNotNull(weekdayLabel)
         assertTrue(heading.paint.hasGlyph("日"))
     }
 
@@ -94,13 +98,11 @@ class WidgetLayoutGeometryTest {
     }
 
     @Test
-    fun remoteViewsInflationRetainsBundledDisplayFont() {
+    fun remoteViewsInflationSupportsBitmapTypographyViews() {
         val remoteViews = RemoteViews(context.packageName, R.layout.widget_today_agenda)
         val root = remoteViews.apply(context, null)
-        val display = root.findViewById<TextView>(R.id.today_day)
+        val display = root.findViewById<ImageView>(R.id.today_day_image)
 
         assertNotNull(display)
-        assertTrue(display.fontVariationSettings.orEmpty().contains("800"))
-        assertEquals(800, display.typeface.weight)
     }
 }

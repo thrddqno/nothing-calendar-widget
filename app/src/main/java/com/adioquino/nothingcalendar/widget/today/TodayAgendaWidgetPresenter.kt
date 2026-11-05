@@ -1,14 +1,17 @@
 package com.adioquino.nothingcalendar.widget.today
 
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetPresenter
+import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
+import com.adioquino.nothingcalendar.widget.agenda.AgendaRowModel
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import java.time.Instant
 
 class TodayAgendaWidgetPresenter(
     private val datePresenter: TodayDatePresenter,
-    private val agendaPresenter: AgendaWidgetPresenter,
+    private val eventFormatter: AgendaEventFormatter,
+    private val selectionPolicy: TodayAgendaSelectionPolicy,
+    private val dateLabelFormatter: TodayAgendaDateLabelFormatter,
 ) {
     fun present(
         state: WidgetLoadState,
@@ -20,28 +23,40 @@ class TodayAgendaWidgetPresenter(
     ): TodayAgendaRenderModel {
         val snapshot = state.snapshotOr(loadingSnapshot)
         val status = state.agendaStatus()
-        var resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
+        val candidates = selectionPolicy.candidates(snapshot.agenda.occurrences, now)
+        val displayCandidateCount = candidates.displayCandidateCount
+        val resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
             availableWidthDp = availableWidthDp,
             availableHeightDp = availableHeightDp,
             fontScale = fontScale,
-            eligibleEventCount = 0,
+            eligibleEventCount = displayCandidateCount,
+            todayEventCount = candidates.today.size,
         )
-        val agenda = if (status == TodayAgendaStatus.EVENTS) {
-            agendaPresenter.presentWithCapacity(
-                occurrences = snapshot.agenda.occurrences,
-                now = now,
-            ) { eligibleCount ->
-                resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
-                    availableWidthDp = availableWidthDp,
-                    availableHeightDp = availableHeightDp,
-                    fontScale = fontScale,
-                    eligibleEventCount = eligibleCount,
-                )
-                resolvedCapacity.asAgendaCapacity()
-            }
+        val selected = if (status == TodayAgendaStatus.EVENTS) {
+            selectionPolicy.select(candidates, resolvedCapacity.visibleEventRows)
         } else {
-            emptyAgenda()
+            emptyList()
         }
+        val agenda = if (status == TodayAgendaStatus.EVENTS) {
+            AgendaRenderModel(
+                rows = selected.map { occurrence ->
+                    val formatted = eventFormatter.format(occurrence, now)
+                    AgendaRowModel(
+                        eventId = occurrence.eventId,
+                        occurrenceId = occurrence.occurrenceId,
+                        title = formatted.title,
+                        temporalLabel = eventFormatter.formatTimeOnly(occurrence, now),
+                        calendarColor = occurrence.calendarColor,
+                        startsAt = occurrence.startsAt,
+                        endsAt = occurrence.endsAt,
+                        isOngoing = !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now),
+                    )
+                },
+                totalEligibleEvents = selected.size + resolvedCapacity.hiddenEventCount,
+                hiddenEventCount = resolvedCapacity.hiddenEventCount,
+                showOverflow = resolvedCapacity.showOverflow,
+            )
+        } else emptyAgenda()
         return TodayAgendaRenderModel(
             date = datePresenter.present(now),
             agenda = agenda,
@@ -51,6 +66,7 @@ class TodayAgendaWidgetPresenter(
                 status
             },
             capacity = resolvedCapacity,
+            dateLabels = selected.map { dateLabelFormatter.dateLabel(it, now) },
         )
     }
 
@@ -85,6 +101,7 @@ data class TodayAgendaRenderModel(
     val agenda: AgendaRenderModel,
     val agendaStatus: TodayAgendaStatus,
     val capacity: TodayAgendaCapacity,
+    val dateLabels: List<String?>,
 )
 
 enum class TodayAgendaStatus {

@@ -11,7 +11,7 @@ class TodayAgendaCapacityPolicyTest {
         val result = TodayAgendaCapacityPolicy.calculate(250, 110, 1f, 1)
 
         assertEquals(1, result.visibleEventRows)
-        assertEquals(24, result.eventRowHeightDp)
+        assertEquals(22, result.eventRowHeightDp)
         assertFalse(result.showOverflow)
     }
 
@@ -48,5 +48,20 @@ class TodayAgendaCapacityPolicyTest {
         assertEquals(1, result.visibleEventRows)
         assertEquals(3, result.hiddenEventCount)
         assertTrue(result.showOverflow)
+    }
+
+    @Test
+    fun `omitted future fill does not create overflow`() {
+        val result = TodayAgendaCapacityPolicy.calculate(
+            availableWidthDp = 220,
+            availableHeightDp = 110,
+            fontScale = 1f,
+            eligibleEventCount = 4,
+            todayEventCount = 1,
+        )
+
+        assertEquals(2, result.visibleEventRows)
+        assertEquals(0, result.hiddenEventCount)
+        assertFalse(result.showOverflow)
     }
 }

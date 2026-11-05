@@ -64,7 +64,7 @@ object WidgetResponsiveSizingPolicy {
             WidgetKind.MONTH -> 0
 
             WidgetKind.TODAY_AGENDA -> {
-                height - verticalPadding * 2
+                height - verticalPadding * 2 - metrics.agendaHeaderHeightDp
             }
 
             WidgetKind.AGENDA -> {
@@ -146,7 +146,7 @@ object WidgetResponsiveSizingPolicy {
             fontScale >= 1.5f -> 42
             fontScale >= 1.3f -> 38
             largeFont -> 36
-            kind == WidgetKind.TODAY_AGENDA -> 24
+            kind == WidgetKind.TODAY_AGENDA -> 22
             kind == WidgetKind.COMBINED -> 32
             else -> 34
         }
@@ -169,7 +169,7 @@ object WidgetResponsiveSizingPolicy {
             )
             WidgetKind.TODAY_AGENDA -> Metrics(
                 headerHeightDp = scaled(14),
-                agendaHeaderHeightDp = scaled(14),
+                agendaHeaderHeightDp = scaled(8),
                 monthHeadingTextSizeSp =
                     if (mode == WidgetLayoutMode.COMPACT) 14f else 18f,
                 sectionHeadingTextSizeSp = if (mode == WidgetLayoutMode.COMPACT) 9f else 10f,

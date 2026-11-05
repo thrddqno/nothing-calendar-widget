@@ -2,7 +2,7 @@ package com.adioquino.nothingcalendar.widget.render
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.util.TypedValue
+import android.view.View
 import android.widget.RemoteViews
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.navigation.AppNavigation
@@ -11,6 +11,8 @@ import com.adioquino.nothingcalendar.theme.ThemeResolver
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaDateLabelFormatter
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetPresenter
 import com.adioquino.nothingcalendar.widget.today.TodayDatePresenter
 import java.time.DayOfWeek
@@ -50,7 +52,9 @@ class TodayAgendaWidgetRenderingEngine(
         ResponsiveRemoteViews.update(appWidgetManager, appWidgetId, sizes) { size ->
             val model = TodayAgendaWidgetPresenter(
                 datePresenter = TodayDatePresenter(Locale.getDefault(), zoneId),
-                agendaPresenter = createAgendaWidgetPresenter(context, includeEndTime = true),
+                eventFormatter = createTodayAgendaEventFormatter(context, includeEndTime = true),
+                selectionPolicy = TodayAgendaSelectionPolicy(zoneId),
+                dateLabelFormatter = TodayAgendaDateLabelFormatter(Locale.getDefault(), zoneId),
             ).present(
                 state = state,
                 loadingSnapshot = loadingSnapshot,
@@ -75,7 +79,7 @@ class TodayAgendaWidgetRenderingEngine(
                 color = palette.primaryText,
                 maxWidthDp = size.widthDp * 0.30f,
                 weight = 900,
-                strokeWidthDp = 1.2f
+                font = TypographyFont.NUMERIC,
             )
 
             val monthBitmap = typographyRenderer.render(
@@ -101,7 +105,16 @@ class TodayAgendaWidgetRenderingEngine(
             val views = RemoteViews(context.packageName, R.layout.widget_today_agenda).apply {
                 setInt(R.id.today_divider, "setBackgroundColor", palette.divider)
 
-                setTextColor(R.id.agenda_header, palette.primaryText)
+                setImageViewBitmap(
+                    R.id.agenda_header,
+                    typographyRenderer.render(
+                        text = context.getString(R.string.widget_today_header),
+                        textSizeSp = 7f,
+                        color = palette.secondaryText,
+                        maxWidthDp = size.widthDp * 0.55f,
+                        weight = 600,
+                    ),
+                )
 
                 setImageViewBitmap(
                     R.id.today_weekday_image,
@@ -114,7 +127,7 @@ class TodayAgendaWidgetRenderingEngine(
                 )
 
                 setImageViewBitmap(R.id.today_month_image, monthBitmap)
-                setContentDescription(R.id.today_month_image, model.date.weekday)
+                setContentDescription(R.id.today_month_image, model.date.month)
 
                 setImageViewBitmap(
                     R.id.today_day_image,
@@ -143,6 +156,29 @@ class TodayAgendaWidgetRenderingEngine(
                     eventMetaTextSizeSp = spec.eventMetaTextSizeSp,
                 )
                 model.agenda.rows.forEachIndexed { index, row ->
+                    val dateLabel = model.dateLabels[index]
+                    views.setViewVisibility(
+                        EVENT_DATE_IDS[index],
+                        if (dateLabel == null) View.GONE else View.VISIBLE,
+                    )
+                    if (dateLabel != null) {
+                        views.setImageViewBitmap(
+                            EVENT_DATE_IDS[index],
+                            typographyRenderer.render(
+                                text = dateLabel,
+                                textSizeSp = 7f,
+                                color = palette.secondaryText,
+                                maxWidthDp = 68f,
+                                weight = 600,
+                            ),
+                        )
+                        views.setContentDescription(EVENT_DATE_IDS[index], dateLabel)
+                    }
+                    views.setInt(
+                        EVENT_ROW_IDS[index],
+                        "setBackgroundResource",
+                        if (row.isOngoing) R.drawable.widget_current_event_background else 0,
+                    )
                     views.setOnClickPendingIntent(
                         EVENT_ROW_IDS[index],
                         AppNavigation.eventPendingIntent(
@@ -208,6 +244,13 @@ class TodayAgendaWidgetRenderingEngine(
             R.id.agenda_row_1,
             R.id.agenda_row_2,
             R.id.agenda_row_3,
+        )
+
+        val EVENT_DATE_IDS = intArrayOf(
+            R.id.agenda_date_0,
+            R.id.agenda_date_1,
+            R.id.agenda_date_2,
+            R.id.agenda_date_3,
         )
     }
 }

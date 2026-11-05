@@ -37,6 +37,18 @@ class AgendaEventFormatter(
         )
     }
 
+    fun formatTimeOnly(
+        occurrence: WidgetAgendaOccurrence,
+        now: Instant,
+    ): String {
+        val ongoing = !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now)
+        return when {
+            occurrence.isAllDay -> strings.allDay
+            ongoing -> ""
+            else -> formatTime(occurrence.startsAt, occurrence.endsAt)
+        }
+    }
+
     private fun formatAllDayDate(eventDate: LocalDate, today: LocalDate): String = when (eventDate) {
         today -> strings.allDay
         today.plusDays(1) -> "${eventDate.weekdayLabel()} ${strings.allDay}"
@@ -49,17 +61,21 @@ class AgendaEventFormatter(
         eventDate: LocalDate,
         today: LocalDate,
     ): String {
-        val start = startsAt.atZone(zoneId)
-        val end = endsAt.atZone(zoneId)
-        val time = if (includeEndTime && start.toLocalDate() == end.toLocalDate()) {
-            formatTimeRange(start.toInstant(), end.toInstant())
-        } else {
-            start.format(timeFormatter())
-        }
+        val time = formatTime(startsAt, endsAt)
         return when (eventDate) {
             today -> time
             today.plusDays(1) -> "${eventDate.weekdayLabel()} $time"
             else -> "${eventDate.laterDateLabel()} · $time"
+        }
+    }
+
+    private fun formatTime(startsAt: Instant, endsAt: Instant): String {
+        val start = startsAt.atZone(zoneId)
+        val end = endsAt.atZone(zoneId)
+        return if (includeEndTime && start.toLocalDate() == end.toLocalDate()) {
+            formatTimeRange(startsAt, endsAt)
+        } else {
+            start.format(timeFormatter())
         }
     }
 

@@ -12,15 +12,30 @@ fun createAgendaWidgetPresenter(
     context: Context,
     includeEndTime: Boolean = false,
 ): AgendaWidgetPresenter = AgendaWidgetPresenter(
-    AgendaEventFormatter(
-        locale = Locale.getDefault(),
-        zoneId = ZoneId.systemDefault(),
-        use24HourTime = false,
-        strings = AgendaFormatStrings(
-            allDay = context.getString(R.string.widget_all_day),
-            now = context.getString(R.string.widget_now),
-            untitledEvent = context.getString(R.string.widget_untitled_event),
-        ),
-        includeEndTime = includeEndTime,
+    agendaEventFormatter(context, includeEndTime, use24HourTime = false),
+)
+
+fun createTodayAgendaEventFormatter(
+    context: Context,
+    includeEndTime: Boolean = false,
+): AgendaEventFormatter = agendaEventFormatter(
+    context,
+    includeEndTime,
+    android.text.format.DateFormat.is24HourFormat(context),
+)
+
+private fun agendaEventFormatter(
+    context: Context,
+    includeEndTime: Boolean,
+    use24HourTime: Boolean,
+): AgendaEventFormatter = AgendaEventFormatter(
+    locale = Locale.getDefault(),
+    zoneId = ZoneId.systemDefault(),
+    use24HourTime = use24HourTime,
+    strings = AgendaFormatStrings(
+        allDay = context.getString(R.string.widget_all_day),
+        now = context.getString(R.string.widget_now),
+        untitledEvent = context.getString(R.string.widget_untitled_event),
     ),
+    includeEndTime = includeEndTime,
 )

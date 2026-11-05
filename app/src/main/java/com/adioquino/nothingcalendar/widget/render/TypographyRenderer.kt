@@ -16,8 +16,12 @@ import kotlin.math.max
 class TypographyRenderer(
     private val context: Context,
 ) {
-    private val baseTypeface: Typeface by lazy {
+    private val dotoTypeface: Typeface by lazy {
         context.resources.getFont(R.font.doto_variable)
+    }
+
+    private val numericTypeface: Typeface by lazy {
+        context.resources.getFont(R.font.gas)
     }
 
     fun render(
@@ -28,6 +32,7 @@ class TypographyRenderer(
         weight: Int = 400,
         roundness: Int = 100,
         strokeWidthDp: Float = 0f,
+        font: TypographyFont = TypographyFont.DOTO,
     ): Bitmap {
         val metrics = context.resources.displayMetrics
         val density = metrics.density
@@ -40,11 +45,15 @@ class TypographyRenderer(
         val paint = Paint(
             Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG
         ).apply {
-            typeface = baseTypeface
-
-            fontVariationSettings =
-                "'wght' ${weight.coerceIn(100, 900)}, " +
+            typeface = when (font) {
+                TypographyFont.DOTO -> dotoTypeface
+                TypographyFont.NUMERIC -> numericTypeface
+            }
+            if (font == TypographyFont.DOTO) {
+                fontVariationSettings =
+                    "'wght' ${weight.coerceIn(100, 900)}, " +
                         "'ROND' ${roundness.coerceIn(0, 100)}"
+            }
 
             textSize = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP,
@@ -111,4 +120,9 @@ class TypographyRenderer(
 
         return bitmap
     }
+}
+
+enum class TypographyFont {
+    DOTO,
+    NUMERIC,
 }

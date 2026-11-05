@@ -4,7 +4,6 @@ import com.adioquino.nothingcalendar.calendar.data.CalendarReadFailure
 import com.adioquino.nothingcalendar.calendar.domain.CalendarEvent
 import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
 import com.adioquino.nothingcalendar.widget.agenda.AgendaFormatStrings
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetPresenter
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshot
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
@@ -23,15 +22,15 @@ class TodayAgendaWidgetPresenterTest {
     private val now = Instant.parse("2026-11-05T12:00:00Z")
     private val presenter = TodayAgendaWidgetPresenter(
         datePresenter = TodayDatePresenter(Locale.US, ZoneId.of("UTC")),
-        agendaPresenter = AgendaWidgetPresenter(
-            AgendaEventFormatter(
+        eventFormatter = AgendaEventFormatter(
                 locale = Locale.US,
                 zoneId = ZoneId.of("UTC"),
                 use24HourTime = false,
                 strings = AgendaFormatStrings("ALL DAY", "NOW", "Untitled event"),
                 includeEndTime = true,
-            ),
         ),
+        selectionPolicy = TodayAgendaSelectionPolicy(ZoneId.of("UTC")),
+        dateLabelFormatter = TodayAgendaDateLabelFormatter(Locale.US, ZoneId.of("UTC")),
     )
 
     @Test
@@ -44,7 +43,8 @@ class TodayAgendaWidgetPresenterTest {
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
         assertEquals(listOf(2L, 3L), result.agenda.rows.map { it.eventId })
-        assertEquals("NOW", result.agenda.rows.first().temporalLabel)
+        assertEquals("", result.agenda.rows.first().temporalLabel)
+        assertEquals("NOW", result.dateLabels.first())
         assertEquals(now.plusSeconds(7_200), result.agenda.rows.last().startsAt)
     }
 
@@ -103,7 +103,7 @@ class TodayAgendaWidgetPresenterTest {
         val compact = present(WidgetLoadState.Ready(snapshot), 220)
 
         assertNotEquals(normal.agenda.rows.size, compact.agenda.rows.size)
-        assertEquals(3, normal.agenda.rows.size)
+        assertEquals(4, normal.agenda.rows.size)
         assertEquals(2, compact.agenda.rows.size)
     }
 

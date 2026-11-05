@@ -5,6 +5,8 @@ import com.adioquino.nothingcalendar.widget.combined.CombinedWidgetPresenter
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetPresenter
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaDateLabelFormatter
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayDatePresenter
 import java.time.DayOfWeek
 import java.time.Instant
@@ -69,13 +71,21 @@ class AgendaWindowConsistencyTest {
             .present(state, snapshot, now, 400).agenda
         val today = TodayAgendaWidgetPresenter(
             TodayDatePresenter(Locale.US, ZoneId.of("UTC")),
-            agendaPresenter,
+            AgendaEventFormatter(
+                locale = Locale.US,
+                zoneId = ZoneId.of("UTC"),
+                use24HourTime = false,
+                strings = AgendaFormatStrings("ALL DAY", "NOW", "Untitled event"),
+            ),
+            TodayAgendaSelectionPolicy(ZoneId.of("UTC")),
+            TodayAgendaDateLabelFormatter(Locale.US, ZoneId.of("UTC")),
         ).present(state, snapshot, now, 250, 110, 1f).agenda
 
         assertEquals(6, canonical.totalEligibleEvents)
         assertPrefixOf(canonical, agenda)
         assertPrefixOf(canonical, combined)
-        assertPrefixOf(canonical, today)
+        assertEquals(canonical.occurrenceIds().take(3), today.occurrenceIds())
+        assertEquals(2, today.hiddenEventCount)
         assertEquals(canonical.occurrenceIds(), combined.occurrenceIds())
     }
 

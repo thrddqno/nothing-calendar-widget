@@ -16,6 +16,7 @@
     <string name="widget_loading_compact">Loading events…</string>
     <string name="widget_events_unavailable">Events unavailable</string>
     <string name="widget_agenda_header">UP NEXT</string>
+    <string name="widget_today_header">TODAY</string>
     <string name="widget_nothing_in_next_12_hours">Nothing in the next 12 hours</string>
     <string name="widget_calendar_access_required">Calendar access required</string>
     <string name="widget_all_day">ALL DAY</string>

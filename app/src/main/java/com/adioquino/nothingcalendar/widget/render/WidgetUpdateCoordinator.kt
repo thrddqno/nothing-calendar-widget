@@ -8,6 +8,7 @@ import com.adioquino.nothingcalendar.calendar.data.CalendarReadFailure
 import com.adioquino.nothingcalendar.widget.presentation.WidgetDataModule
 import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaRefreshScheduler
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -111,7 +112,7 @@ object WidgetUpdateCoordinator {
         scope.launch {
             try {
                 val state = try {
-                    WidgetDataModule.loader(appContext).load()
+                    WidgetDataModule.loader(appContext, kind).load()
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (_: Exception) {
@@ -132,6 +133,13 @@ object WidgetUpdateCoordinator {
                         ) {
                             stateCache.put(appWidgetId, state)
                             renderer.render(appWidgetManager, appWidgetId, kind, state)
+                            if (kind == WidgetKind.TODAY_AGENDA) {
+                                TodayAgendaRefreshScheduler.schedule(
+                                    appContext,
+                                    appWidgetId,
+                                    state,
+                                )
+                            }
                         }
                     }
                 }

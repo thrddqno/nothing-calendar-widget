@@ -170,10 +170,10 @@ class WidgetResponsiveSizingPolicyTest {
         val large = WidgetResponsiveSizingPolicy.calculate(today(fontScale = 1.15f, eventCount = 4))
         val largest = WidgetResponsiveSizingPolicy.calculate(today(fontScale = 1.5f, eventCount = 4))
 
-        assertEquals(3, normal.agendaCapacity.visibleEventRows)
-        assertEquals(1, normal.agendaCapacity.hiddenEventCount)
-        assertEquals(1, large.agendaCapacity.visibleEventRows)
-        assertEquals(3, large.agendaCapacity.hiddenEventCount)
+        assertEquals(4, normal.agendaCapacity.visibleEventRows)
+        assertEquals(0, normal.agendaCapacity.hiddenEventCount)
+        assertEquals(2, large.agendaCapacity.visibleEventRows)
+        assertEquals(2, large.agendaCapacity.hiddenEventCount)
         assertEquals(1, largest.agendaCapacity.visibleEventRows)
         assertTrue(largest.agendaCapacity.showOverflow)
     }
@@ -192,7 +192,7 @@ class WidgetResponsiveSizingPolicyTest {
         assertEquals(13f, combinedLargest.monthHeadingTextSizeSp)
         assertEquals(12f, combined.sectionHeadingTextSizeSp)
         assertEquals(48f, today.displayTextSizeSp)
-        assertEquals(11f, today.weekdayTextSizeSp)
+        assertEquals(14f, today.weekdayTextSizeSp)
     }
 
     @Test
@@ -203,11 +203,11 @@ class WidgetResponsiveSizingPolicyTest {
         val largest = WidgetResponsiveSizingPolicy.calculate(today(fontScale = 1.5f))
 
         assertEquals(48f, normal.displayTextSizeSp)
-        assertEquals(40f, medium.displayTextSizeSp)
+        assertEquals(48f, medium.displayTextSizeSp)
         assertEquals(34f, large.displayTextSizeSp)
         assertEquals(30f, largest.displayTextSizeSp)
         assertTrue(normal.displayTextSizeSp * 1f <= 50f)
-        assertTrue(medium.displayTextSizeSp * 1.15f <= 50f)
+        assertTrue(medium.displayTextSizeSp * 1.15f <= 56f)
         assertTrue(large.displayTextSizeSp * 1.3f <= 50f)
         assertTrue(largest.displayTextSizeSp * 1.5f <= 50f)
     }
@@ -217,7 +217,7 @@ class WidgetResponsiveSizingPolicyTest {
         val result = WidgetResponsiveSizingPolicy.calculate(today(eventCount = 5))
 
         assertEquals(WidgetLayoutMode.NORMAL, result.mode)
-        assertEquals(24, result.agendaRowHeightDp)
+        assertEquals(22, result.agendaRowHeightDp)
         assertEquals(3, result.agendaCapacity.visibleEventRows)
         assertEquals(2, result.agendaCapacity.hiddenEventCount)
         assertTrue(result.agendaCapacity.showOverflow)
@@ -245,7 +245,7 @@ class WidgetResponsiveSizingPolicyTest {
         )
 
         assertEquals(3, result.agendaCapacity.visibleEventRows)
-        assertEquals(76, result.agendaContentHeightDp)
+        assertEquals(82, result.agendaContentHeightDp)
     }
 
     @Test

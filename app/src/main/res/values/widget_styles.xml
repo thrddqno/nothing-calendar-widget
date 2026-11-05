@@ -2,7 +2,7 @@
 <resources>
     <style name="Widget.NothingCalendar.Typography.Display" parent="">
         <item name="android:fontFamily">@font/doto_variable</item>
-        <item name="android:fontVariationSettings">"wght" 400, "ROND" 100</item>
+        <item name="android:fontVariationSettings">\"wght\" 400, \"ROND\" 100</item>
         <item name="android:textFontWeight">400</item>
     </style>
 

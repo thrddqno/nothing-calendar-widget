@@ -12,11 +12,13 @@ object TodayAgendaCapacityPolicy {
         availableHeightDp: Int,
         fontScale: Float,
         eligibleEventCount: Int,
+        todayEventCount: Int = eligibleEventCount,
     ): TodayAgendaCapacity {
         require(availableWidthDp >= 0) { "Available width must not be negative" }
         require(availableHeightDp >= 0) { "Available height must not be negative" }
         require(fontScale > 0f) { "Font scale must be positive" }
         require(eligibleEventCount >= 0) { "Event count must not be negative" }
+        require(todayEventCount >= 0) { "Today event count must not be negative" }
 
         val spec = WidgetResponsiveSizingPolicy.calculate(
             WidgetSizingInput(
@@ -24,28 +26,31 @@ object TodayAgendaCapacityPolicy {
                 availableWidthDp = availableWidthDp,
                 availableHeightDp = availableHeightDp,
                 fontScale = fontScale,
-                availableAgendaEventCount = eligibleEventCount,
+                availableAgendaEventCount = 0,
             ),
         )
-        val capacity = spec.agendaCapacity
-        android.util.Log.d(
-            "TodayAgendaCapacity",
-            "widget=${availableWidthDp}x${availableHeightDp}dp " +
-                    "fontScale=$fontScale " +
-                    "eligible=$eligibleEventCount " +
-                    "mode=${spec.mode} " +
-                    "contentHeight=${spec.agendaContentHeightDp}dp " +
-                    "rowHeight=${spec.agendaRowHeightDp}dp " +
-                    "maxRows=${spec.maxAgendaRows} " +
-                    "visible=${capacity.visibleEventRows} " +
-                    "hidden=${capacity.hiddenEventCount} " +
-                    "overflow=${capacity.showOverflow}"
-        )
+        val fittingRows = if (spec.agendaRowHeightDp == 0) {
+            0
+        } else {
+            (spec.agendaContentHeightDp / spec.agendaRowHeightDp)
+                .coerceIn(0, spec.maxAgendaRows)
+        }
+        var visibleRows = minOf(fittingRows, eligibleEventCount)
+        var hiddenToday = (todayEventCount - visibleRows).coerceAtLeast(0)
+        if (
+            hiddenToday > 0 &&
+            spec.agendaContentHeightDp - visibleRows * spec.agendaRowHeightDp < spec.overflowHeightDp
+        ) {
+            visibleRows = (visibleRows - 1).coerceAtLeast(0)
+            hiddenToday = (todayEventCount - visibleRows).coerceAtLeast(0)
+        }
+        val showOverflow = hiddenToday > 0 &&
+            spec.agendaContentHeightDp - visibleRows * spec.agendaRowHeightDp >= spec.overflowHeightDp
         return TodayAgendaCapacity(
-            visibleEventRows = capacity.visibleEventRows,
+            visibleEventRows = visibleRows,
             eventRowHeightDp = spec.agendaRowHeightDp,
-            showOverflow = capacity.showOverflow,
-            hiddenEventCount = capacity.hiddenEventCount,
+            showOverflow = showOverflow,
+            hiddenEventCount = if (showOverflow) hiddenToday else 0,
             compact = spec.mode == WidgetLayoutMode.COMPACT,
         )
     }
