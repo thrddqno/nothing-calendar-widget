@@ -28,6 +28,19 @@ object TodayAgendaCapacityPolicy {
             ),
         )
         val capacity = spec.agendaCapacity
+        android.util.Log.d(
+            "TodayAgendaCapacity",
+            "widget=${availableWidthDp}x${availableHeightDp}dp " +
+                    "fontScale=$fontScale " +
+                    "eligible=$eligibleEventCount " +
+                    "mode=${spec.mode} " +
+                    "contentHeight=${spec.agendaContentHeightDp}dp " +
+                    "rowHeight=${spec.agendaRowHeightDp}dp " +
+                    "maxRows=${spec.maxAgendaRows} " +
+                    "visible=${capacity.visibleEventRows} " +
+                    "hidden=${capacity.hiddenEventCount} " +
+                    "overflow=${capacity.showOverflow}"
+        )
         return TodayAgendaCapacity(
             visibleEventRows = capacity.visibleEventRows,
             eventRowHeightDp = spec.agendaRowHeightDp,

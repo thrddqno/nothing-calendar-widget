@@ -7,6 +7,7 @@ import android.widget.RemoteViews
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.agenda.AgendaIndicatorColorResolver
 import com.adioquino.nothingcalendar.widget.agenda.AgendaRenderModel
+import android.content.res.ColorStateList
 
 class AgendaSectionRemoteViewsRenderer(
     private val context: Context,
@@ -48,14 +49,16 @@ class AgendaSectionRemoteViewsRenderer(
                 )
                 views.setTextColor(TITLE_IDS[index], primaryTextColor)
                 views.setTextColor(META_IDS[index], secondaryTextColor)
+                val indicatorColor = AgendaIndicatorColorResolver.resolve(
+                    row.calendarColor,
+                    backgroundColor,
+                    secondaryTextColor,
+                )
+
                 views.setInt(
                     ACCENT_IDS[index],
-                    "setBackgroundColor",
-                    AgendaIndicatorColorResolver.resolve(
-                        row.calendarColor,
-                        backgroundColor,
-                        secondaryTextColor,
-                    ),
+                    "setColorFilter",
+                    indicatorColor,
                 )
             }
         }

@@ -29,6 +29,7 @@ class TodayAgendaWidgetRenderingEngine(
         kind: WidgetKind,
         state: WidgetLoadState,
     ) {
+        val typographyRenderer = TypographyRenderer(context)
         require(kind == WidgetKind.TODAY_AGENDA) {
             "Today agenda renderer only supports today agenda widgets"
         }
@@ -67,30 +68,64 @@ class TodayAgendaWidgetRenderingEngine(
                     availableAgendaEventCount = model.agenda.totalEligibleEvents,
                 ),
             )
+
+            val dayBitmap = typographyRenderer.render(
+                text = model.date.day,
+                textSizeSp = spec.displayTextSizeSp,
+                color = palette.primaryText,
+                maxWidthDp = size.widthDp * 0.30f,
+                weight = 900,
+                strokeWidthDp = 1.2f
+            )
+
+            val monthBitmap = typographyRenderer.render(
+                text = model.date.month,
+                textSizeSp = spec.monthHeadingTextSizeSp,
+                color = palette.secondaryText,
+                maxWidthDp = size.widthDp * 0.30f,
+                weight = 600,
+                roundness = 100,
+                strokeWidthDp = 0.5f,
+            )
+
+            val weekdayBitmap = typographyRenderer.render(
+                text = model.date.weekday,
+                textSizeSp = 16f,
+                color = palette.secondaryText,
+                maxWidthDp = size.widthDp * 0.30f,
+                weight = 600,
+                roundness = 100,
+                strokeWidthDp = 0.2f,
+            )
+
             val views = RemoteViews(context.packageName, R.layout.widget_today_agenda).apply {
                 setInt(R.id.today_divider, "setBackgroundColor", palette.divider)
-                setTextViewText(R.id.today_month, model.date.month)
-                setTextViewText(R.id.today_day, model.date.day)
-                setTextViewText(R.id.today_weekday, model.date.weekday)
-                setTextColor(R.id.today_month, palette.secondaryText)
-                setTextColor(R.id.today_day, palette.primaryText)
-                setTextColor(R.id.today_weekday, palette.secondaryText)
+
                 setTextColor(R.id.agenda_header, palette.primaryText)
-                setTextViewTextSize(
-                    R.id.today_month,
-                    TypedValue.COMPLEX_UNIT_SP,
-                    spec.monthHeadingTextSizeSp,
+
+                setImageViewBitmap(
+                    R.id.today_weekday_image,
+                    weekdayBitmap,
                 )
-                setTextViewTextSize(
-                    R.id.today_day,
-                    TypedValue.COMPLEX_UNIT_SP,
-                    spec.displayTextSizeSp,
+
+                setContentDescription(
+                    R.id.today_weekday_image,
+                    model.date.weekday,
                 )
-                setTextViewTextSize(
-                    R.id.today_weekday,
-                    TypedValue.COMPLEX_UNIT_SP,
-                    spec.weekdayTextSizeSp,
+
+                setImageViewBitmap(R.id.today_month_image, monthBitmap)
+                setContentDescription(R.id.today_month_image, model.date.weekday)
+
+                setImageViewBitmap(
+                    R.id.today_day_image,
+                    dayBitmap,
                 )
+
+                setContentDescription(
+                    R.id.today_day_image,
+                    model.date.day,
+                )
+
                 setOnClickPendingIntent(R.id.widget_root, AppNavigation.settingsPendingIntent(context))
                 setOnClickPendingIntent(R.id.today_date_section, calendarIntent)
                 setOnClickPendingIntent(R.id.agenda_header, calendarIntent)
@@ -172,6 +207,7 @@ class TodayAgendaWidgetRenderingEngine(
             R.id.agenda_row_0,
             R.id.agenda_row_1,
             R.id.agenda_row_2,
+            R.id.agenda_row_3,
         )
     }
 }

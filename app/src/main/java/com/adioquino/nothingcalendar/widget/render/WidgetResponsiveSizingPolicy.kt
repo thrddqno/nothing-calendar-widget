@@ -62,12 +62,20 @@ object WidgetResponsiveSizingPolicy {
         }
         val agendaContentHeight = when (input.kind) {
             WidgetKind.MONTH -> 0
-            WidgetKind.AGENDA, WidgetKind.TODAY_AGENDA -> {
+
+            WidgetKind.TODAY_AGENDA -> {
+                height - verticalPadding * 2
+            }
+
+            WidgetKind.AGENDA -> {
                 height - verticalPadding * 2 - metrics.headerHeightDp
             }
+
             WidgetKind.COMBINED -> {
-                height - verticalPadding * 2 - monthSectionHeight - metrics.sectionSpacingDp -
-                    metrics.agendaPanelVerticalInsetDp * 2 - metrics.agendaHeaderHeightDp
+                height - verticalPadding * 2 - monthSectionHeight -
+                        metrics.sectionSpacingDp -
+                        metrics.agendaPanelVerticalInsetDp * 2 -
+                        metrics.agendaHeaderHeightDp
             }
         }.coerceAtLeast(0)
         val agendaCapacity = calculateAgendaCapacity(
@@ -162,19 +170,21 @@ object WidgetResponsiveSizingPolicy {
             WidgetKind.TODAY_AGENDA -> Metrics(
                 headerHeightDp = scaled(14),
                 agendaHeaderHeightDp = scaled(14),
-                monthHeadingTextSizeSp = if (mode == WidgetLayoutMode.COMPACT) 10f else 11f,
+                monthHeadingTextSizeSp =
+                    if (mode == WidgetLayoutMode.COMPACT) 14f else 18f,
                 sectionHeadingTextSizeSp = if (mode == WidgetLayoutMode.COMPACT) 9f else 10f,
                 displayTextSizeSp = when {
                     fontScale >= 1.5f -> 30f
                     fontScale >= 1.3f -> 34f
-                    fontScale >= 1.15f -> 40f
-                    mode == WidgetLayoutMode.COMPACT -> 40f
+                    fontScale >= 1.15f -> 48f
+                    mode == WidgetLayoutMode.COMPACT -> 48f
                     else -> 48f
                 },
-                weekdayTextSizeSp = if (mode == WidgetLayoutMode.COMPACT) 10f else 11f,
+                weekdayTextSizeSp =
+                    if (mode == WidgetLayoutMode.COMPACT) 12f else 14f,
                 agendaRowHeightDp = agendaRowHeight,
                 overflowHeightDp = scaled(12),
-                maxAgendaRows = if (mode == WidgetLayoutMode.COMPACT || largeFont) 2 else 3,
+                maxAgendaRows = if (mode == WidgetLayoutMode.COMPACT || largeFont) 2 else 4,
                 eventTitleTextSizeSp = if (mode == WidgetLayoutMode.COMPACT) 10f else 11f,
             )
             WidgetKind.COMBINED -> Metrics(
