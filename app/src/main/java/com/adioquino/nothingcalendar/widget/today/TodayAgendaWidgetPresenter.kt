@@ -20,6 +20,7 @@ class TodayAgendaWidgetPresenter(
         availableWidthDp: Int,
         availableHeightDp: Int,
         fontScale: Float,
+        lineMetrics: TodayAgendaLineMetrics? = null,
     ): TodayAgendaRenderModel {
         val snapshot = state.snapshotOr(loadingSnapshot)
         val status = state.agendaStatus()
@@ -31,6 +32,7 @@ class TodayAgendaWidgetPresenter(
             fontScale = fontScale,
             eligibleEventCount = displayCandidateCount,
             todayEventCount = candidates.today.size,
+            lineMetrics = lineMetrics,
         )
         val selected = if (status == TodayAgendaStatus.EVENTS) {
             selectionPolicy.select(candidates, resolvedCapacity.visibleEventRows)

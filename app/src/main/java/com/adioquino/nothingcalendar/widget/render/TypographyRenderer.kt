@@ -7,9 +7,12 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import android.util.TypedValue
 import androidx.core.graphics.createBitmap
 import com.adioquino.nothingcalendar.R
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaLineMetrics
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -119,6 +122,132 @@ class TypographyRenderer(
         )
 
         return bitmap
+    }
+
+    fun renderAgendaMetadata(
+        dateLabel: String?,
+        timeLabel: String,
+        dateTextSizeSp: Float,
+        timeTextSizeSp: Float,
+        color: Int,
+        maxWidthDp: Float,
+    ): Bitmap {
+        val displayMetrics = context.resources.displayMetrics
+        val density = displayMetrics.density
+        val maxWidthPx = (maxWidthDp * density).toInt().coerceAtLeast(1)
+        val horizontalPaddingPx = density
+        val availableWidthPx = (maxWidthPx - horizontalPaddingPx * 2).coerceAtLeast(1f)
+        val datePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = dotoTypeface
+            fontVariationSettings = "'wght' 600, 'ROND' 100"
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                dateTextSizeSp,
+                displayMetrics,
+            )
+            this.color = color
+        }
+        val timePaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                timeTextSizeSp,
+                displayMetrics,
+            )
+            this.color = color
+        }
+        val requestedDate = dateLabel.orEmpty()
+        val separator = if (requestedDate.isNotEmpty() && timeLabel.isNotEmpty()) " · " else ""
+        val separatorWidth = timePaint.measureText(separator)
+        val dateBudget = if (timeLabel.isEmpty()) {
+            availableWidthPx
+        } else {
+            availableWidthPx * DATE_MAX_WIDTH_FRACTION
+        }
+        val renderedDate = TextUtils.ellipsize(
+            requestedDate,
+            datePaint,
+            dateBudget,
+            TextUtils.TruncateAt.END,
+        ).toString()
+        val dateWidth = datePaint.measureText(renderedDate)
+        val timeBudget = (availableWidthPx - dateWidth - separatorWidth).coerceAtLeast(0f)
+        val renderedTime = TextUtils.ellipsize(
+            timeLabel,
+            timePaint,
+            timeBudget,
+            TextUtils.TruncateAt.END,
+        ).toString()
+
+        val dateMetrics = datePaint.fontMetrics
+        val timeMetrics = timePaint.fontMetrics
+        val ascent = minOf(dateMetrics.ascent, timeMetrics.ascent)
+        val descent = maxOf(dateMetrics.descent, timeMetrics.descent)
+        val verticalPaddingPx = density
+        val bitmapHeight = ceil(descent - ascent + verticalPaddingPx * 2)
+            .toInt()
+            .coerceAtLeast(1)
+        val bitmap = createBitmap(maxWidthPx, bitmapHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val baseline = verticalPaddingPx - ascent
+        var x = horizontalPaddingPx
+        if (renderedDate.isNotEmpty()) {
+            canvas.drawText(renderedDate, x, baseline, datePaint)
+            x += dateWidth
+        }
+        if (separator.isNotEmpty() && renderedTime.isNotEmpty()) {
+            canvas.drawText(separator, x, baseline, timePaint)
+            x += separatorWidth
+        }
+        if (renderedTime.isNotEmpty()) {
+            canvas.drawText(renderedTime, x, baseline, timePaint)
+        }
+        return bitmap
+    }
+
+    fun measureAgendaLineMetrics(
+        titleTextSizeSp: Float,
+        dateTextSizeSp: Float,
+        timeTextSizeSp: Float,
+        headerTextSizeSp: Float,
+    ): TodayAgendaLineMetrics {
+        val displayMetrics = context.resources.displayMetrics
+        val density = displayMetrics.density
+        fun textPaint(typeface: Typeface, textSizeSp: Float) = TextPaint(
+            Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG,
+        ).apply {
+            this.typeface = typeface
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                textSizeSp,
+                displayMetrics,
+            )
+        }
+        val titlePaint = textPaint(Typeface.create("sans-serif-medium", Typeface.NORMAL), titleTextSizeSp)
+        val datePaint = textPaint(dotoTypeface, dateTextSizeSp)
+        val timePaint = textPaint(Typeface.create("sans-serif", Typeface.NORMAL), timeTextSizeSp)
+        val headerPaint = textPaint(dotoTypeface, headerTextSizeSp)
+        fun lineHeightDp(paint: Paint, verticalPaddingDp: Float = 0f): Int {
+            val fontMetrics = paint.fontMetrics
+            return ceil(
+                (fontMetrics.descent - fontMetrics.ascent) / density + verticalPaddingDp * 2,
+            ).toInt().coerceAtLeast(1)
+        }
+        val dateMetrics = datePaint.fontMetrics
+        val timeMetrics = timePaint.fontMetrics
+        val metadataHeightDp = ceil(
+            (maxOf(dateMetrics.descent, timeMetrics.descent) -
+                minOf(dateMetrics.ascent, timeMetrics.ascent)) / density + 2f,
+        ).toInt().coerceAtLeast(1)
+        return TodayAgendaLineMetrics(
+            titleLineHeightDp = lineHeightDp(titlePaint),
+            metadataLineHeightDp = metadataHeightDp,
+            headerLineHeightDp = lineHeightDp(headerPaint, verticalPaddingDp = 2f),
+        )
+    }
+
+    private companion object {
+        const val DATE_MAX_WIDTH_FRACTION = 0.62f
     }
 }
 

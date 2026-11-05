@@ -105,4 +105,44 @@ class WidgetLayoutGeometryTest {
 
         assertNotNull(display)
     }
+
+    @Test
+    fun todayAgendaRowsReserveCompleteTitleAndMetadataLines() {
+        val root = inflater.inflate(R.layout.widget_today_agenda, null, false)
+        val rowIds = intArrayOf(
+            R.id.agenda_row_0,
+            R.id.agenda_row_1,
+            R.id.agenda_row_2,
+            R.id.agenda_row_3,
+        )
+        val titleIds = intArrayOf(
+            R.id.agenda_title_0,
+            R.id.agenda_title_1,
+            R.id.agenda_title_2,
+            R.id.agenda_title_3,
+        )
+        val metadataIds = intArrayOf(
+            R.id.agenda_meta_0,
+            R.id.agenda_meta_1,
+            R.id.agenda_meta_2,
+            R.id.agenda_meta_3,
+        )
+        val accentIds = intArrayOf(
+            R.id.agenda_accent_0,
+            R.id.agenda_accent_1,
+            R.id.agenda_accent_2,
+            R.id.agenda_accent_3,
+        )
+        val rowHeights = rowIds.map { root.findViewById<ViewGroup>(it).layoutParams.height }
+
+        assertEquals(1, rowHeights.distinct().size)
+        rowIds.indices.forEach { index ->
+            val row = root.findViewById<ViewGroup>(rowIds[index])
+            val title = root.findViewById<TextView>(titleIds[index])
+            val metadata = root.findViewById<ImageView>(metadataIds[index])
+            val accent = root.findViewById<ImageView>(accentIds[index])
+            assertTrue(row.layoutParams.height >= title.layoutParams.height + metadata.layoutParams.height)
+            assertTrue(accent.layoutParams.height <= row.layoutParams.height)
+        }
+    }
 }

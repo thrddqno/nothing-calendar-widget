@@ -14,7 +14,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -96,14 +95,13 @@ class TodayAgendaWidgetPresenterTest {
     }
 
     @Test
-    fun `multiple widget widths do not leak capacity state`() {
+    fun `multiple widget widths calculate capacity independently`() {
         val snapshot = snapshot((1L..4L).map { event(it, it, it + 1) })
 
         val normal = present(WidgetLoadState.Ready(snapshot), 250)
         val compact = present(WidgetLoadState.Ready(snapshot), 220)
 
-        assertNotEquals(normal.agenda.rows.size, compact.agenda.rows.size)
-        assertEquals(4, normal.agenda.rows.size)
+        assertEquals(normal.agenda.rows.size, compact.agenda.rows.size)
         assertEquals(2, compact.agenda.rows.size)
     }
 

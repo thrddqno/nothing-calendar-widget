@@ -11,16 +11,16 @@ class TodayAgendaCapacityPolicyTest {
         val result = TodayAgendaCapacityPolicy.calculate(250, 110, 1f, 1)
 
         assertEquals(1, result.visibleEventRows)
-        assertEquals(22, result.eventRowHeightDp)
+        assertEquals(34, result.eventRowHeightDp)
         assertFalse(result.showOverflow)
     }
 
     @Test
-    fun `constrained width prefers two events`() {
+    fun `constrained width keeps complete rows`() {
         val result = TodayAgendaCapacityPolicy.calculate(220, 110, 1f, 3)
 
         assertTrue(result.compact)
-        assertEquals(2, result.visibleEventRows)
+        assertEquals(3, result.visibleEventRows)
     }
 
     @Test
@@ -45,8 +45,8 @@ class TodayAgendaCapacityPolicyTest {
         val result = TodayAgendaCapacityPolicy.calculate(250, 110, 1.3f, 4)
 
         assertTrue(result.compact)
-        assertEquals(1, result.visibleEventRows)
-        assertEquals(3, result.hiddenEventCount)
+        assertEquals(2, result.visibleEventRows)
+        assertEquals(2, result.hiddenEventCount)
         assertTrue(result.showOverflow)
     }
 
@@ -60,7 +60,7 @@ class TodayAgendaCapacityPolicyTest {
             todayEventCount = 1,
         )
 
-        assertEquals(2, result.visibleEventRows)
+        assertEquals(3, result.visibleEventRows)
         assertEquals(0, result.hiddenEventCount)
         assertFalse(result.showOverflow)
     }

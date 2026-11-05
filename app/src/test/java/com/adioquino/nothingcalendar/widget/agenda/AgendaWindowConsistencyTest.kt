@@ -84,8 +84,8 @@ class AgendaWindowConsistencyTest {
         assertEquals(6, canonical.totalEligibleEvents)
         assertPrefixOf(canonical, agenda)
         assertPrefixOf(canonical, combined)
-        assertEquals(canonical.occurrenceIds().take(3), today.occurrenceIds())
-        assertEquals(2, today.hiddenEventCount)
+        assertEquals(canonical.occurrenceIds().take(2), today.occurrenceIds())
+        assertEquals(3, today.hiddenEventCount)
         assertEquals(canonical.occurrenceIds(), combined.occurrenceIds())
     }
 

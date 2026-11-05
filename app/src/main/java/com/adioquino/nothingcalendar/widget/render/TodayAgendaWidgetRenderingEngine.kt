@@ -2,7 +2,6 @@ package com.adioquino.nothingcalendar.widget.render
 
 import android.appwidget.AppWidgetManager
 import android.content.Context
-import android.view.View
 import android.widget.RemoteViews
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.navigation.AppNavigation
@@ -12,6 +11,7 @@ import com.adioquino.nothingcalendar.widget.presentation.WidgetLoadState
 import com.adioquino.nothingcalendar.widget.presentation.WidgetSnapshotFactory
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaStatus
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaDateLabelFormatter
+import com.adioquino.nothingcalendar.widget.today.TodayAgendaGeometryPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaSelectionPolicy
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetPresenter
 import com.adioquino.nothingcalendar.widget.today.TodayDatePresenter
@@ -50,6 +50,12 @@ class TodayAgendaWidgetRenderingEngine(
         )
         val calendarIntent = AppNavigation.calendarPendingIntent(context, now)
         ResponsiveRemoteViews.update(appWidgetManager, appWidgetId, sizes) { size ->
+            val lineMetrics = typographyRenderer.measureAgendaLineMetrics(
+                titleTextSizeSp = TodayAgendaGeometryPolicy.TITLE_TEXT_SIZE_SP,
+                dateTextSizeSp = TodayAgendaRemoteViewsRenderer.DATE_TEXT_SIZE_SP,
+                timeTextSizeSp = TodayAgendaGeometryPolicy.METADATA_TEXT_SIZE_SP,
+                headerTextSizeSp = TodayAgendaGeometryPolicy.HEADER_TEXT_SIZE_SP,
+            )
             val model = TodayAgendaWidgetPresenter(
                 datePresenter = TodayDatePresenter(Locale.getDefault(), zoneId),
                 eventFormatter = createTodayAgendaEventFormatter(context, includeEndTime = true),
@@ -62,6 +68,7 @@ class TodayAgendaWidgetRenderingEngine(
                 availableWidthDp = size.widthDp,
                 availableHeightDp = size.heightDp,
                 fontScale = fontScale,
+                lineMetrics = lineMetrics,
             )
             val spec = WidgetResponsiveSizingPolicy.calculate(
                 WidgetSizingInput(
@@ -71,6 +78,14 @@ class TodayAgendaWidgetRenderingEngine(
                     fontScale = fontScale,
                     availableAgendaEventCount = model.agenda.totalEligibleEvents,
                 ),
+            )
+            val geometry = TodayAgendaGeometryPolicy.calculate(
+                availableWidthDp = size.widthDp,
+                availableHeightDp = size.heightDp,
+                fontScale = fontScale,
+                eligibleEventCount = model.agenda.totalEligibleEvents,
+                todayEventCount = model.agenda.rows.size + model.agenda.hiddenEventCount,
+                lineMetrics = lineMetrics,
             )
 
             val dayBitmap = typographyRenderer.render(
@@ -109,7 +124,7 @@ class TodayAgendaWidgetRenderingEngine(
                     R.id.agenda_header,
                     typographyRenderer.render(
                         text = context.getString(R.string.widget_today_header),
-                        textSizeSp = 7f,
+                        textSizeSp = TodayAgendaGeometryPolicy.HEADER_TEXT_SIZE_SP,
                         color = palette.secondaryText,
                         maxWidthDp = size.widthDp * 0.55f,
                         weight = 600,
@@ -143,42 +158,20 @@ class TodayAgendaWidgetRenderingEngine(
                 setOnClickPendingIntent(R.id.today_date_section, calendarIntent)
                 setOnClickPendingIntent(R.id.agenda_header, calendarIntent)
             }
-            val agendaRenderer = AgendaSectionRemoteViewsRenderer(context)
+            val agendaRenderer = TodayAgendaRemoteViewsRenderer(context, typographyRenderer)
+            agendaRenderer.applyGeometry(views, geometry)
             if (model.agendaStatus == TodayAgendaStatus.EVENTS) {
                 agendaRenderer.renderEvents(
                     views = views,
                     model = model.agenda,
+                    dateLabels = model.dateLabels,
+                    geometry = geometry,
+                    metadataWidthDp = metadataWidthDp(size.widthDp, geometry.outerPaddingDp),
                     backgroundColor = palette.background,
                     primaryTextColor = palette.primaryText,
                     secondaryTextColor = palette.secondaryText,
-                    maxRows = EVENT_ROW_IDS.size,
-                    eventTitleTextSizeSp = spec.eventTitleTextSizeSp,
-                    eventMetaTextSizeSp = spec.eventMetaTextSizeSp,
                 )
                 model.agenda.rows.forEachIndexed { index, row ->
-                    val dateLabel = model.dateLabels[index]
-                    views.setViewVisibility(
-                        EVENT_DATE_IDS[index],
-                        if (dateLabel == null) View.GONE else View.VISIBLE,
-                    )
-                    if (dateLabel != null) {
-                        views.setImageViewBitmap(
-                            EVENT_DATE_IDS[index],
-                            typographyRenderer.render(
-                                text = dateLabel,
-                                textSizeSp = 7f,
-                                color = palette.secondaryText,
-                                maxWidthDp = 68f,
-                                weight = 600,
-                            ),
-                        )
-                        views.setContentDescription(EVENT_DATE_IDS[index], dateLabel)
-                    }
-                    views.setInt(
-                        EVENT_ROW_IDS[index],
-                        "setBackgroundResource",
-                        if (row.isOngoing) R.drawable.widget_current_event_background else 0,
-                    )
                     views.setOnClickPendingIntent(
                         EVENT_ROW_IDS[index],
                         AppNavigation.eventPendingIntent(
@@ -206,13 +199,6 @@ class TodayAgendaWidgetRenderingEngine(
                     textColor = palette.secondaryText,
                 )
             }
-            ResponsiveRemoteViews.applyLayout(
-                views = views,
-                kind = WidgetKind.TODAY_AGENDA,
-                spec = spec,
-                density = context.resources.displayMetrics.density,
-                agendaRowIds = EVENT_ROW_IDS,
-            )
             views
         }
     }
@@ -235,22 +221,35 @@ class TodayAgendaWidgetRenderingEngine(
         else -> DayOfWeek.MONDAY
     }
 
+    private fun metadataWidthDp(widgetWidthDp: Int, outerPaddingDp: Int): Float {
+        val density = context.resources.displayMetrics.density
+        val dividerWidthDp = context.resources.getDimension(R.dimen.widget_divider_thickness) / density
+        val dividerMarginDp = context.resources.getDimension(R.dimen.widget_space_md) / density
+        val weightedWidthDp = (
+            widgetWidthDp - outerPaddingDp * 2 - dividerWidthDp - dividerMarginDp * 2
+        ).coerceAtLeast(0f)
+        val agendaWidthDp = weightedWidthDp * AGENDA_WEIGHT / TOTAL_COLUMN_WEIGHT
+        return (
+            agendaWidthDp - AGENDA_HORIZONTAL_PADDING_DP * 2 -
+                INDICATOR_WIDTH_DP - INDICATOR_END_MARGIN_DP
+        ).coerceAtLeast(MIN_METADATA_WIDTH_DP)
+    }
+
     private companion object {
         const val DEFAULT_WIDTH_DP = 250
         const val DEFAULT_HEIGHT_DP = 110
+        const val AGENDA_WEIGHT = 65f
+        const val TOTAL_COLUMN_WEIGHT = 99f
+        const val AGENDA_HORIZONTAL_PADDING_DP = 12f
+        const val INDICATOR_WIDTH_DP = 4f
+        const val INDICATOR_END_MARGIN_DP = 10f
+        const val MIN_METADATA_WIDTH_DP = 48f
 
         val EVENT_ROW_IDS = intArrayOf(
             R.id.agenda_row_0,
             R.id.agenda_row_1,
             R.id.agenda_row_2,
             R.id.agenda_row_3,
-        )
-
-        val EVENT_DATE_IDS = intArrayOf(
-            R.id.agenda_date_0,
-            R.id.agenda_date_1,
-            R.id.agenda_date_2,
-            R.id.agenda_date_3,
         )
     }
 }
