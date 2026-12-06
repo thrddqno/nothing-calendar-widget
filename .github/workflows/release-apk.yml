@@ -1,0 +1,92 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Android SDK components
+        run: sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0'
+      - name: Test and build APK
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          badging=$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk")
+          version=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<< "$badging")
+          if [[ "v$version" != "$GITHUB_REF_NAME" ]]; then
+            echo "The release tag must match the APK versionName."
+            exit 1
+          fi
+      - name: Sign and verify APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?Missing Android keystore}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing Android keystore password}"
+          : "${ANDROID_KEY_ALIAS:?Missing Android signing key alias}"
+          : "${ANDROID_KEY_PASSWORD:?Missing Android signing key password}"
+
+          keystore=$(mktemp "$RUNNER_TEMP/android-signing.XXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          unsigned_apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          signed_apk="nothing-calendar-widget-${GITHUB_REF_NAME}.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$signed_apk" "$unsigned_apk"
+          "$tools/apksigner" verify "$signed_apk"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: signed-apk
+          path: nothing-calendar-widget-*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: signed-apk
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          apk="nothing-calendar-widget-${tag}.apk"
+          if release=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft); then
+            if ! jq -e --arg apk "$apk" '.assets | any(.name == $apk)' <<< "$release" > /dev/null; then
+              gh release upload "$tag" "$apk" --repo "$GITHUB_REPOSITORY"
+            fi
+            if jq -e '.isDraft' <<< "$release" > /dev/null; then
+              gh release edit "$tag" --draft=false --repo "$GITHUB_REPOSITORY"
+            fi
+          else
+            gh release create "$tag" "$apk" --verify-tag --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi

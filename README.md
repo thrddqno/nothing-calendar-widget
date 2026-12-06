@@ -26,3 +26,23 @@ Verify the widget picker, wallpaper changes, row fit at larger system text sizes
 ## Fonts
 
 The bundled [Doto](https://github.com/oliverlalan/Doto) font is licensed under the SIL Open Font License 1.1. The license is included in `app/src/main/res/raw/doto_ofl.txt`.
+
+## GitHub APK releases
+
+Configure these repository secrets under **Settings → Secrets and variables → Actions** using a dedicated Android release keystore.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Base64-encoded keystore file |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+
+Create the key once with Android Studio's **Generate Signed Bundle / APK** dialog or `keytool`, and keep a secure backup outside the repository. Reuse the same key for every release. An APK installed with a different key, including a local debug APK, needs a one-time reinstall.
+
+Push a tag matching the app's `versionName` to publish the signed APK to GitHub Releases. Increase `versionCode` for each release so Android recognizes it as an update.
+
+```bash
+git tag v0.5.0
+git push origin v0.5.0
+```
