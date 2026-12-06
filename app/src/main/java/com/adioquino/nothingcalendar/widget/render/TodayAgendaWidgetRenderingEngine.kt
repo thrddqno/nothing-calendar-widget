@@ -199,7 +199,7 @@ class TodayAgendaWidgetRenderingEngine(
         val right = size.widthDp - 0.5f
         val bottom = size.heightDp - 0.5f
         canvas.drawRoundRect(0.5f, 0.5f, right, bottom, radius, radius, paint)
-        paint.color = palette.divider
+        paint.color = palette.border
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1f
         canvas.drawRoundRect(0.5f, 0.5f, right, bottom, radius, radius, paint)

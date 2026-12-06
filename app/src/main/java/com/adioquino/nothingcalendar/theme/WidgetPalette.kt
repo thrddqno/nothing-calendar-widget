@@ -8,4 +8,5 @@ data class WidgetPalette(
     val accent: Int,
     val todayForeground: Int,
     val divider: Int,
+    val border: Int = divider,
 )

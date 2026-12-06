@@ -1,6 +1,6 @@
 # Nothing Calendar
 
-Today + Agenda is a native Android home-screen widget with a dot-matrix date and a dark palette derived from the home-screen wallpaper. It displays up to four readable events. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
+Today + Agenda is a native Android home-screen widget with a dot-matrix date and a dark palette tinted with the phone's selected Material You colors. It displays up to four readable events. Ongoing and upcoming events from today take priority, then the widget fills spare rows with upcoming events within 14 days.
 
 ## Install and add the widget
 
@@ -10,7 +10,7 @@ Today + Agenda is a native Android home-screen widget with a dot-matrix date and
 
 The requested size is four columns by two rows. Actual dimensions depend on the launcher. Tap the date to open the calendar or tap an event to open that occurrence. The app reads calendar data without editing it.
 
-The widget refreshes on calendar and time changes and when Android reports new home-screen wallpaper colors. Android also schedules periodic widget updates. When wallpaper colors are unavailable, the widget uses its default dark palette.
+The widget refreshes on calendar and time changes and when Android reports new home-screen wallpaper colors. Android also schedules periodic widget updates. When system colors are unavailable, the widget uses the home-screen wallpaper colors or its default dark palette.
 
 ## Build and test
 
@@ -43,6 +43,6 @@ Create the key once with Android Studio's **Generate Signed Bundle / APK** dialo
 Push a tag matching the app's `versionName` to publish the signed APK to GitHub Releases. Increase `versionCode` for each release so Android recognizes it as an update.
 
 ```bash
-git tag v0.5.0
-git push origin v0.5.0
+git tag v0.5.1
+git push origin v0.5.1
 ```
