@@ -1,7 +1,5 @@
 package com.adioquino.nothingcalendar.widget.today
 
-import com.adioquino.nothingcalendar.widget.agenda.AgendaCapacity
-
 object TodayAgendaCapacityPolicy {
     fun calculate(
         availableWidthDp: Int,
@@ -10,6 +8,7 @@ object TodayAgendaCapacityPolicy {
         eligibleEventCount: Int,
         todayEventCount: Int = eligibleEventCount,
         lineMetrics: TodayAgendaLineMetrics? = null,
+        groupHeadingCount: Int = if (eligibleEventCount > 0) 1 else 0,
     ): TodayAgendaCapacity {
         require(availableWidthDp >= 0) { "Available width must not be negative" }
         require(availableHeightDp >= 0) { "Available height must not be negative" }
@@ -24,6 +23,7 @@ object TodayAgendaCapacityPolicy {
             eligibleEventCount = eligibleEventCount,
             todayEventCount = todayEventCount,
             lineMetrics = lineMetrics,
+            groupHeadingCount = groupHeadingCount,
         )
         return TodayAgendaCapacity(
             visibleEventRows = geometry.visibleEventRows,
@@ -41,10 +41,4 @@ data class TodayAgendaCapacity(
     val showOverflow: Boolean,
     val hiddenEventCount: Int,
     val compact: Boolean,
-) {
-    fun asAgendaCapacity(): AgendaCapacity = AgendaCapacity(
-        visibleEventRows = visibleEventRows,
-        showOverflow = showOverflow,
-        hiddenEventCount = hiddenEventCount,
-    )
-}
+)

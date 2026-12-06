@@ -11,7 +11,7 @@ class TodayAgendaCapacityPolicyTest {
         val result = TodayAgendaCapacityPolicy.calculate(250, 110, 1f, 1)
 
         assertEquals(1, result.visibleEventRows)
-        assertEquals(34, result.eventRowHeightDp)
+        assertEquals(24, result.eventRowHeightDp)
         assertFalse(result.showOverflow)
     }
 
@@ -35,8 +35,8 @@ class TodayAgendaCapacityPolicyTest {
     fun `overflow equals undisplayed eligible events`() {
         val result = TodayAgendaCapacityPolicy.calculate(220, 110, 1f, 5)
 
-        assertEquals(2, result.visibleEventRows)
-        assertEquals(3, result.hiddenEventCount)
+        assertEquals(3, result.visibleEventRows)
+        assertEquals(2, result.hiddenEventCount)
         assertTrue(result.showOverflow)
     }
 
@@ -60,7 +60,7 @@ class TodayAgendaCapacityPolicyTest {
             todayEventCount = 1,
         )
 
-        assertEquals(3, result.visibleEventRows)
+        assertEquals(4, result.visibleEventRows)
         assertEquals(0, result.hiddenEventCount)
         assertFalse(result.showOverflow)
     }

@@ -24,42 +24,6 @@
         </activity>
 
         <receiver
-            android:name=".widget.month.MonthWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_month_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_month_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.agenda.AgendaWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_agenda_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_agenda_info" />
-        </receiver>
-
-        <receiver
-            android:name=".widget.combined.CombinedWidgetProvider"
-            android:exported="true"
-            android:label="@string/widget_combined_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_combined_info" />
-        </receiver>
-
-        <receiver
             android:name=".widget.today.TodayAgendaWidgetProvider"
             android:exported="true"
             android:label="@string/widget_today_agenda_name">

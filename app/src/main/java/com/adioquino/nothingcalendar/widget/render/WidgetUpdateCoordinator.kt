@@ -58,6 +58,13 @@ object WidgetUpdateCoordinator {
         reuseSnapshot = true,
     )
 
+    fun recolor(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+        pendingResult: BroadcastReceiver.PendingResult,
+    ) = updateInternal(context, manager, ids, WidgetKind.TODAY_AGENDA, pendingResult, true)
+
     private fun updateInternal(
         context: Context,
         appWidgetManager: AppWidgetManager,
@@ -65,87 +72,72 @@ object WidgetUpdateCoordinator {
         kind: WidgetKind,
         pendingResult: BroadcastReceiver.PendingResult,
         reuseSnapshot: Boolean,
-    ) {
-        val appContext = context.applicationContext
-        val renderer: WidgetRenderingEngine = when (kind) {
-            WidgetKind.MONTH -> MonthWidgetRenderingEngine(appContext)
-            WidgetKind.AGENDA -> AgendaWidgetRenderingEngine(appContext)
-            WidgetKind.COMBINED -> CombinedWidgetRenderingEngine(appContext)
-            WidgetKind.TODAY_AGENDA -> TodayAgendaWidgetRenderingEngine(appContext)
-        }
-        if (appWidgetIds.isEmpty()) {
-            pendingResult.finish()
-            return
-        }
-        // A cached resize must not cancel an in-flight refresh; that refresh will render with the
-        // new launcher options when it completes. Only loads claim a new generation.
-        val now = Instant.now()
-        val zoneId = ZoneId.systemDefault()
-        val canReuseSnapshot = reuseSnapshot &&
-            AndroidCalendarPermissionChecker(appContext).canReadCalendar()
-        if (reuseSnapshot && !canReuseSnapshot) {
-            stateCache.invalidate(appWidgetIds)
-        }
-        val cachedStates = if (canReuseSnapshot) {
-            appWidgetIds.map { stateCache.getValid(it, now, zoneId) }
-        } else {
-            emptyList()
-        }
-        if (canReuseSnapshot && cachedStates.all { it != null }) {
-            appWidgetIds.forEachIndexed { index, appWidgetId ->
-                runCatching {
-                    renderer.render(appWidgetManager, appWidgetId, kind, cachedStates[index]!!)
-                }
+    ) = scope.launch(Dispatchers.IO) {
+        try {
+            val appContext = context.applicationContext
+            val renderer = TodayAgendaWidgetRenderingEngine(appContext)
+            if (appWidgetIds.isEmpty()) {
+                return@launch
             }
-            pendingResult.finish()
-            return
-        }
-
-        val generation = sequence.incrementAndGet()
-        appWidgetIds.forEach { appWidgetId ->
-            generations[appWidgetId] = generation
-            runCatching {
-                renderer.render(appWidgetManager, appWidgetId, kind, WidgetLoadState.Loading)
+            // A cached resize must not cancel an in-flight refresh; that refresh will render with the
+            // new launcher options when it completes. Only loads claim a new generation.
+            val now = Instant.now()
+            val zoneId = ZoneId.systemDefault()
+            val canReuseSnapshot = reuseSnapshot &&
+                AndroidCalendarPermissionChecker(appContext).canReadCalendar()
+            if (reuseSnapshot && !canReuseSnapshot) {
+                stateCache.invalidate(appWidgetIds)
             }
-        }
-
-        scope.launch {
-            try {
-                val state = try {
-                    WidgetDataModule.loader(appContext, kind).load()
-                } catch (cancellation: CancellationException) {
-                    throw cancellation
-                } catch (_: Exception) {
-                    WidgetLoadState.ProviderFailure(
-                        reason = CalendarReadFailure.PROVIDER_UNAVAILABLE,
-                        snapshot = WidgetSnapshotFactory.empty(
-                            now = Instant.now(),
-                            zoneId = ZoneId.systemDefault(),
-                            firstDayOfWeek = localeFirstDayOfWeek(),
-                        ),
-                    )
-                }
-                appWidgetIds.forEach { appWidgetId ->
+            val cachedStates = if (canReuseSnapshot) {
+                appWidgetIds.map { stateCache.getValid(it, now, zoneId) }
+            } else {
+                emptyList()
+            }
+            if (canReuseSnapshot && cachedStates.all { it != null }) {
+                appWidgetIds.forEachIndexed { index, appWidgetId ->
                     runCatching {
-                        if (
-                            generations[appWidgetId] == generation &&
-                            appWidgetManager.getAppWidgetInfo(appWidgetId) != null
-                        ) {
-                            stateCache.put(appWidgetId, state)
-                            renderer.render(appWidgetManager, appWidgetId, kind, state)
-                            if (kind == WidgetKind.TODAY_AGENDA) {
-                                TodayAgendaRefreshScheduler.schedule(
-                                    appContext,
-                                    appWidgetId,
-                                    state,
-                                )
-                            }
-                        }
+                        renderer.render(appWidgetManager, appWidgetId, kind, cachedStates[index]!!)
                     }
                 }
-            } finally {
-                pendingResult.finish()
+                return@launch
             }
+
+            val generation = sequence.incrementAndGet()
+            appWidgetIds.forEach { appWidgetId ->
+                generations[appWidgetId] = generation
+                runCatching {
+                    renderer.render(appWidgetManager, appWidgetId, kind, WidgetLoadState.Loading)
+                }
+            }
+
+            val state = try {
+                WidgetDataModule.loader(appContext).load()
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                WidgetLoadState.ProviderFailure(
+                    reason = CalendarReadFailure.PROVIDER_UNAVAILABLE,
+                    snapshot = WidgetSnapshotFactory.empty(
+                        now = Instant.now(),
+                        zoneId = ZoneId.systemDefault(),
+                        firstDayOfWeek = localeFirstDayOfWeek(),
+                    ),
+                )
+            }
+            appWidgetIds.forEach { appWidgetId ->
+                runCatching {
+                    if (
+                        generations[appWidgetId] == generation &&
+                        appWidgetManager.getAppWidgetInfo(appWidgetId) != null
+                    ) {
+                        stateCache.put(appWidgetId, state)
+                        renderer.render(appWidgetManager, appWidgetId, kind, state)
+                        TodayAgendaRefreshScheduler.schedule(appContext, appWidgetId, state)
+                    }
+                }
+            }
+        } finally {
+            pendingResult.finish()
         }
     }
 

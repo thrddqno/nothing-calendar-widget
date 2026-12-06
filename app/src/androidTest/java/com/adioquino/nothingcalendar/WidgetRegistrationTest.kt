@@ -5,9 +5,6 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetProvider
-import com.adioquino.nothingcalendar.widget.combined.CombinedWidgetProvider
-import com.adioquino.nothingcalendar.widget.month.MonthWidgetProvider
 import com.adioquino.nothingcalendar.widget.today.TodayAgendaWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -22,9 +19,6 @@ class WidgetRegistrationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val packageManager = context.packageManager
         val providerClasses = listOf(
-            MonthWidgetProvider::class.java,
-            AgendaWidgetProvider::class.java,
-            CombinedWidgetProvider::class.java,
             TodayAgendaWidgetProvider::class.java,
         )
 
@@ -40,11 +34,11 @@ class WidgetRegistrationTest {
     }
 
     @Test
-    fun launcherDiscoversFourWidgetProviders() {
+    fun launcherDiscoversOnlyTodayAgenda() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val providers = AppWidgetManager.getInstance(context).installedProviders
             .filter { it.provider.packageName == context.packageName }
 
-        assertEquals(4, providers.size)
+        assertEquals(1, providers.size)
     }
 }

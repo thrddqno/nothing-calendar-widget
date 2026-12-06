@@ -5,8 +5,8 @@ import org.junit.Test
 
 class WidgetKindTest {
     @Test
-    fun `defines four independent widget kinds`() {
-        assertEquals(4, WidgetKind.entries.size)
-        assertEquals(4, WidgetKind.entries.map(WidgetKind::layoutRes).toSet().size)
+    fun `defines only Today Agenda`() {
+        assertEquals(1, WidgetKind.entries.size)
+        assertEquals(1, WidgetKind.entries.map(WidgetKind::layoutRes).toSet().size)
     }
 }

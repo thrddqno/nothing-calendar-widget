@@ -23,7 +23,14 @@ class TodayAgendaSelectionPolicy(
         val windowEnd = now.plus(lookahead)
         val eligible = occurrences
             .asSequence()
-            .filter { it.endsAt.isAfter(now) && it.startsAt.isBefore(windowEnd) }
+            .filter { occurrence ->
+                val active = if (occurrence.isAllDay) {
+                    occurrence.endsAt.isAfter(today.atStartOfDay(ZoneOffset.UTC).toInstant())
+                } else {
+                    occurrence.endsAt.isAfter(now)
+                }
+                active && occurrence.startsAt.isBefore(windowEnd)
+            }
             .distinctBy(WidgetAgendaOccurrence::occurrenceId)
             .sortedWith(
                 compareBy<WidgetAgendaOccurrence>(WidgetAgendaOccurrence::startsAt)

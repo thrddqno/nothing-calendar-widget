@@ -25,14 +25,26 @@ class TodayAgendaWidgetPresenter(
         val snapshot = state.snapshotOr(loadingSnapshot)
         val status = state.agendaStatus()
         val candidates = selectionPolicy.candidates(snapshot.agenda.occurrences, now)
-        val displayCandidateCount = candidates.displayCandidateCount
-        val resolvedCapacity = TodayAgendaCapacityPolicy.calculate(
-            availableWidthDp = availableWidthDp,
-            availableHeightDp = availableHeightDp,
-            fontScale = fontScale,
-            eligibleEventCount = displayCandidateCount,
-            todayEventCount = candidates.today.size,
-            lineMetrics = lineMetrics,
+        val preview = selectionPolicy.select(candidates, candidates.displayCandidateCount)
+        val headings = preview.mapIndexed { index, occurrence ->
+            val date = dateLabelFormatter.groupDate(occurrence, now)
+            val previous = preview.getOrNull(index - 1)?.let { dateLabelFormatter.groupDate(it, now) }
+            dateLabelFormatter.groupLabel(occurrence, now).takeIf { date != previous }
+        }
+        val geometry = (preview.size downTo 0).firstNotNullOf { count ->
+            TodayAgendaGeometryPolicy.calculate(
+                availableWidthDp = availableWidthDp,
+                availableHeightDp = availableHeightDp,
+                fontScale = fontScale,
+                eligibleEventCount = count,
+                todayEventCount = candidates.today.size,
+                lineMetrics = lineMetrics,
+                groupHeadingCount = headings.take(count).count { it != null },
+            ).takeIf { it.visibleEventRows == count }
+        }
+        val resolvedCapacity = TodayAgendaCapacity(
+            geometry.visibleEventRows, geometry.rowHeightDp, geometry.showOverflow,
+            geometry.hiddenEventCount, geometry.compact,
         )
         val selected = if (status == TodayAgendaStatus.EVENTS) {
             selectionPolicy.select(candidates, resolvedCapacity.visibleEventRows)
@@ -43,18 +55,20 @@ class TodayAgendaWidgetPresenter(
             AgendaRenderModel(
                 rows = selected.map { occurrence ->
                     val formatted = eventFormatter.format(occurrence, now)
+                    val ongoing = !occurrence.isAllDay && !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now)
                     AgendaRowModel(
                         eventId = occurrence.eventId,
                         occurrenceId = occurrence.occurrenceId,
                         title = formatted.title,
-                        temporalLabel = eventFormatter.formatTimeOnly(occurrence, now),
+                        temporalLabel = if (ongoing) formatted.temporalLabel
+                            else eventFormatter.formatTimeOnly(occurrence, now),
                         calendarColor = occurrence.calendarColor,
                         startsAt = occurrence.startsAt,
                         endsAt = occurrence.endsAt,
-                        isOngoing = !occurrence.startsAt.isAfter(now) && occurrence.endsAt.isAfter(now),
+                        isOngoing = ongoing,
                     )
                 },
-                totalEligibleEvents = selected.size + resolvedCapacity.hiddenEventCount,
+                totalEligibleEvents = candidates.today.size + candidates.future.size,
                 hiddenEventCount = resolvedCapacity.hiddenEventCount,
                 showOverflow = resolvedCapacity.showOverflow,
             )
@@ -62,13 +76,15 @@ class TodayAgendaWidgetPresenter(
         return TodayAgendaRenderModel(
             date = datePresenter.present(now),
             agenda = agenda,
-            agendaStatus = if (status == TodayAgendaStatus.EVENTS && agenda.totalEligibleEvents == 0) {
+            agendaStatus = if (status == TodayAgendaStatus.EVENTS && preview.isEmpty()) {
                 TodayAgendaStatus.EMPTY
             } else {
                 status
             },
             capacity = resolvedCapacity,
-            dateLabels = selected.map { dateLabelFormatter.dateLabel(it, now) },
+            dateLabels = List(selected.size) { null },
+            groupHeadings = headings.take(selected.size),
+            geometry = geometry,
         )
     }
 
@@ -96,6 +112,7 @@ class TodayAgendaWidgetPresenter(
         hiddenEventCount = 0,
         showOverflow = false,
     )
+
 }
 
 data class TodayAgendaRenderModel(
@@ -104,6 +121,8 @@ data class TodayAgendaRenderModel(
     val agendaStatus: TodayAgendaStatus,
     val capacity: TodayAgendaCapacity,
     val dateLabels: List<String?>,
+    val groupHeadings: List<String?>,
+    val geometry: TodayAgendaGeometry,
 )
 
 enum class TodayAgendaStatus {

@@ -10,6 +10,12 @@ import com.adioquino.nothingcalendar.widget.render.WidgetUpdateCoordinator
 
 class TodayAgendaWidgetProvider : BaseWidgetProvider(WidgetKind.TODAY_AGENDA) {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_WALLPAPER_COLORS) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, javaClass))
+            WidgetUpdateCoordinator.recolor(context, manager, ids, goAsync())
+            return
+        }
         if (intent.action in REFRESH_ACTIONS) {
             val manager = AppWidgetManager.getInstance(context)
             val requestedId = intent.getIntExtra(
@@ -40,8 +46,9 @@ class TodayAgendaWidgetProvider : BaseWidgetProvider(WidgetKind.TODAY_AGENDA) {
         super.onDeleted(context, appWidgetIds)
     }
 
-    private companion object {
-        val REFRESH_ACTIONS = setOf(
+    companion object {
+        const val ACTION_WALLPAPER_COLORS = "com.adioquino.nothingcalendar.WALLPAPER_COLORS"
+        private val REFRESH_ACTIONS = setOf(
             TodayAgendaRefreshScheduler.ACTION_REFRESH_BOUNDARY,
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIME_CHANGED,

@@ -42,8 +42,8 @@ class TodayAgendaWidgetPresenterTest {
         val result = present(WidgetLoadState.Ready(snapshot), 250)
 
         assertEquals(listOf(2L, 3L), result.agenda.rows.map { it.eventId })
-        assertEquals("", result.agenda.rows.first().temporalLabel)
-        assertEquals("NOW", result.dateLabels.first())
+        assertEquals("NOW", result.agenda.rows.first().temporalLabel)
+        assertEquals("TODAY", result.groupHeadings.first())
         assertEquals(now.plusSeconds(7_200), result.agenda.rows.last().startsAt)
     }
 
@@ -102,15 +102,28 @@ class TodayAgendaWidgetPresenterTest {
         val compact = present(WidgetLoadState.Ready(snapshot), 220)
 
         assertEquals(normal.agenda.rows.size, compact.agenda.rows.size)
-        assertEquals(2, compact.agenda.rows.size)
+        assertEquals(4, compact.agenda.rows.size)
     }
 
-    private fun present(state: WidgetLoadState, widthDp: Int) = presenter.present(
+    @Test
+    fun `fills across future dates and counts only displayed headings`() {
+        val events = (1L..4L).map { event(it, it * 24, it * 24 + 1) }
+        val state = WidgetLoadState.Ready(snapshot(events))
+        val compact = present(state, 250, heightDp = 110)
+        val roomy = present(state, 250, heightDp = 150)
+
+        assertEquals(listOf("TOMORROW", "SATURDAY", "SUNDAY"), compact.groupHeadings)
+        assertEquals(listOf("TOMORROW", "SATURDAY", "SUNDAY", "MONDAY"), roomy.groupHeadings)
+        assertEquals(compact.groupHeadings.size, compact.geometry.groupHeadingCount)
+        assertEquals(listOf(1L, 2L, 3L, 4L), roomy.agenda.rows.map { it.eventId })
+    }
+
+    private fun present(state: WidgetLoadState, widthDp: Int, heightDp: Int = 110) = presenter.present(
         state = state,
         loadingSnapshot = snapshot(emptyList()),
         now = now,
         availableWidthDp = widthDp,
-        availableHeightDp = 110,
+        availableHeightDp = heightDp,
         fontScale = 1f,
     )
 

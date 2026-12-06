@@ -11,12 +11,16 @@ object TodayAgendaGeometryPolicy {
         eligibleEventCount: Int,
         todayEventCount: Int = eligibleEventCount,
         lineMetrics: TodayAgendaLineMetrics? = null,
+        groupHeadingCount: Int = if (eligibleEventCount > 0) 1 else 0,
     ): TodayAgendaGeometry {
         require(availableWidthDp >= 0) { "Available width must not be negative" }
         require(availableHeightDp >= 0) { "Available height must not be negative" }
         require(fontScale > 0f) { "Font scale must be positive" }
         require(eligibleEventCount >= 0) { "Event count must not be negative" }
         require(todayEventCount >= 0) { "Today event count must not be negative" }
+        require(groupHeadingCount in 0..eligibleEventCount) {
+            "Group heading count must be between zero and event count"
+        }
 
         val compact = availableWidthDp < COMPACT_WIDTH_DP || fontScale >= 1.3f
         val outerPaddingDp = if (compact) 4 else 6
@@ -32,7 +36,8 @@ object TodayAgendaGeometryPolicy {
             ?: lineHeight(HEADER_TEXT_SIZE_SP, fontScale, METADATA_LINE_HEIGHT_RATIO)
         val overflowHeightDp = lineHeight(OVERFLOW_TEXT_SIZE_SP, fontScale, METADATA_LINE_HEIGHT_RATIO)
         val innerHeightDp = (availableHeightDp - outerPaddingDp * 2).coerceAtLeast(0)
-        val rowsAreaHeightDp = (innerHeightDp - headerHeightDp).coerceAtLeast(0)
+        val headingsHeightDp = headerHeightDp * groupHeadingCount
+        val rowsAreaHeightDp = (innerHeightDp - headingsHeightDp).coerceAtLeast(0)
         val fittingRows = floor(rowsAreaHeightDp / minimumRowHeightDp.toDouble())
             .toInt()
             .coerceIn(0, MAX_EVENT_ROWS)
@@ -58,13 +63,14 @@ object TodayAgendaGeometryPolicy {
             (distributableHeightDp / visibleRows)
                 .coerceIn(minimumRowHeightDp, minimumRowHeightDp + MAX_ROW_EXPANSION_DP)
         }
-        val groupHeightDp = headerHeightDp +
+        val groupHeightDp = headingsHeightDp +
             visibleRows * rowHeightDp + reservedOverflowHeightDp
 
         return TodayAgendaGeometry(
             compact = compact,
             outerPaddingDp = outerPaddingDp,
             headerHeightDp = headerHeightDp,
+            groupHeadingCount = groupHeadingCount,
             titleTextSizeSp = titleTextSizeSp,
             metadataTextSizeSp = metadataTextSizeSp,
             titleLineHeightDp = titleLineHeightDp,
@@ -84,23 +90,24 @@ object TodayAgendaGeometryPolicy {
     private fun lineHeight(textSizeSp: Float, fontScale: Float, ratio: Float): Int =
         ceil(textSizeSp * fontScale * ratio).toInt().coerceAtLeast(1)
 
-    const val HEADER_TEXT_SIZE_SP = 7f
-    const val TITLE_TEXT_SIZE_SP = 11f
-    const val METADATA_TEXT_SIZE_SP = 8f
+    const val HEADER_TEXT_SIZE_SP = 6f
+    const val TITLE_TEXT_SIZE_SP = 9f
+    const val METADATA_TEXT_SIZE_SP = 7f
     const val MAX_EVENT_ROWS = 4
-    const val ROW_VERTICAL_PADDING_DP = 2
+    const val ROW_VERTICAL_PADDING_DP = 1
     private const val COMPACT_WIDTH_DP = 240
     private const val TITLE_LINE_HEIGHT_RATIO = 1.18f
     private const val METADATA_LINE_HEIGHT_RATIO = 1.25f
-    private const val INTERLINE_GAP_DP = 1
+    private const val INTERLINE_GAP_DP = 0
     private const val OVERFLOW_TEXT_SIZE_SP = 9f
-    private const val MAX_ROW_EXPANSION_DP = 6
+    private const val MAX_ROW_EXPANSION_DP = 2
 }
 
 data class TodayAgendaGeometry(
     val compact: Boolean,
     val outerPaddingDp: Int,
     val headerHeightDp: Int,
+    val groupHeadingCount: Int,
     val titleTextSizeSp: Float,
     val metadataTextSizeSp: Float,
     val titleLineHeightDp: Int,

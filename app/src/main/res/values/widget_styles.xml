@@ -62,39 +62,6 @@
         <item name="android:textSize">11sp</item>
     </style>
 
-    <style name="Widget.NothingCalendar.MonthWeekday" parent="Widget.NothingCalendar.Typography.Weekday">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:gravity">center</item>
-        <item name="android:maxLines">1</item>
-    </style>
-
-    <style name="Widget.NothingCalendar.MonthCell" parent="">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:gravity">center_horizontal</item>
-        <item name="android:orientation">vertical</item>
-    </style>
-
-    <style name="Widget.NothingCalendar.MonthDay" parent="Widget.NothingCalendar.Typography.CalendarNumber">
-        <item name="android:layout_width">18dp</item>
-        <item name="android:layout_height">0dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:gravity">center</item>
-        <item name="android:maxLines">1</item>
-        <item name="android:padding">0dp</item>
-    </style>
-
-    <style name="Widget.NothingCalendar.MonthIndicator" parent="">
-        <item name="android:layout_width">@dimen/widget_event_dot_diameter</item>
-        <item name="android:layout_height">@dimen/widget_event_dot_diameter</item>
-        <item name="android:layout_gravity">center_horizontal</item>
-        <item name="android:src">@drawable/widget_month_indicator</item>
-        <item name="android:visibility">invisible</item>
-    </style>
-
     <style name="Widget.NothingCalendar.AgendaMeta" parent="Widget.NothingCalendar.Typography.EventMetadata">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

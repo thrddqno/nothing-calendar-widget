@@ -15,6 +15,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.temporal.WeekFields
 import java.util.Locale
 import java.util.concurrent.CancellationException
@@ -100,12 +101,11 @@ class WidgetDataLoader(
             }
         }
         val agendaEnd = now.plus(agendaLookahead)
-        val agendaEvents = CalendarEventProcessor.upcoming(
-            events = events,
-            nowEpochMillis = now.toEpochMilli(),
-            rangeEndEpochMillis = agendaEnd.toEpochMilli(),
-            limit = Int.MAX_VALUE,
-        )
+        val allDayStart = today.atStartOfDay(ZoneOffset.UTC).toInstant()
+        val agendaEvents = CalendarEventProcessor.chronological(events).filter { event ->
+            val cutoff = if (event.isAllDay) allDayStart else now
+            event.endsAt.isAfter(cutoff) && event.startsAt.isBefore(agendaEnd)
+        }
         val indicators = CalendarEventProcessor.dateIndicators(
             events = events,
             firstDate = visibleRange.start,

@@ -1,6 +1,7 @@
 package com.adioquino.nothingcalendar.widget.render
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Build
 import android.util.TypedValue
 import android.view.View
@@ -32,7 +33,7 @@ class TodayAgendaRemoteViewsRenderer(
             views.setViewPadding(rowId, 0, verticalPaddingPx, 0, verticalPaddingPx)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setHeight(views, R.id.agenda_header, geometry.headerHeightDp)
+            GROUP_IDS.forEach { setHeight(views, it, geometry.headerHeightDp) }
             setHeight(views, R.id.agenda_overflow, geometry.overflowHeightDp)
             ROW_IDS.forEach { setHeight(views, it, geometry.rowHeightDp) }
             TITLE_IDS.forEach { setHeight(views, it, geometry.titleLineHeightDp) }
@@ -45,15 +46,38 @@ class TodayAgendaRemoteViewsRenderer(
         views: RemoteViews,
         model: AgendaRenderModel,
         dateLabels: List<String?>,
+        groupHeadings: List<String?>,
         geometry: TodayAgendaGeometry,
         metadataWidthDp: Float,
         backgroundColor: Int,
+        highlightColor: Int,
         primaryTextColor: Int,
         secondaryTextColor: Int,
+        separatorColor: Int,
     ) {
         views.setViewVisibility(R.id.agenda_empty_state, View.GONE)
         ROW_IDS.forEachIndexed { index, rowId ->
             val row = model.rows.getOrNull(index)
+            val groupHeading = groupHeadings.getOrNull(index)
+            views.setViewVisibility(
+                GROUP_IDS[index],
+                if (groupHeading == null) View.GONE else View.VISIBLE,
+            )
+            if (groupHeading != null) {
+                views.setImageViewBitmap(
+                    GROUP_IDS[index],
+                    typographyRenderer.renderAgendaGroupHeading(
+                        text = groupHeading,
+                        textSizeSp = com.adioquino.nothingcalendar.widget.today
+                            .TodayAgendaGeometryPolicy.HEADER_TEXT_SIZE_SP,
+                        textColor = secondaryTextColor,
+                        separatorColor = separatorColor,
+                        maxWidthDp = metadataWidthDp,
+                        showSeparator = index > 0,
+                    ),
+                )
+                views.setContentDescription(GROUP_IDS[index], groupHeading)
+            }
             views.setViewVisibility(rowId, if (row == null) View.GONE else View.VISIBLE)
             if (row == null) return@forEachIndexed
 
@@ -86,7 +110,7 @@ class TodayAgendaRemoteViewsRenderer(
                 "setColorFilter",
                 AgendaIndicatorColorResolver.resolve(
                     row.calendarColor,
-                    backgroundColor,
+                    if (row.isOngoing) highlightColor else backgroundColor,
                     secondaryTextColor,
                 ),
             )
@@ -95,6 +119,12 @@ class TodayAgendaRemoteViewsRenderer(
                 "setBackgroundResource",
                 if (row.isOngoing) R.drawable.widget_current_event_background else 0,
             )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    rowId, "setBackgroundTintList",
+                    if (row.isOngoing) ColorStateList.valueOf(highlightColor) else null,
+                )
+            }
         }
         views.setViewVisibility(
             R.id.agenda_overflow,
@@ -111,6 +141,7 @@ class TodayAgendaRemoteViewsRenderer(
 
     fun renderMessage(views: RemoteViews, message: String, textColor: Int) {
         ROW_IDS.forEach { views.setViewVisibility(it, View.GONE) }
+        GROUP_IDS.forEach { views.setViewVisibility(it, View.GONE) }
         views.setViewVisibility(R.id.agenda_overflow, View.GONE)
         views.setViewVisibility(R.id.agenda_empty_state, View.VISIBLE)
         views.setTextViewText(R.id.agenda_empty_state, message)
@@ -124,7 +155,13 @@ class TodayAgendaRemoteViewsRenderer(
     }
 
     companion object {
-        const val DATE_TEXT_SIZE_SP = 7f
+        const val DATE_TEXT_SIZE_SP = 6f
+        val GROUP_IDS = intArrayOf(
+            R.id.agenda_header,
+            R.id.agenda_group_1,
+            R.id.agenda_group_2,
+            R.id.agenda_group_3,
+        )
         val ROW_IDS = intArrayOf(
             R.id.agenda_row_0,
             R.id.agenda_row_1,

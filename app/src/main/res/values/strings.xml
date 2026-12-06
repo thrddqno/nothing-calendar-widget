@@ -43,4 +43,5 @@
 
     <string name="widget_today_agenda_name">Nothing Calendar — Today + Upcoming</string>
     <string name="widget_today_agenda_description">4×2 current date and upcoming events widget</string>
+    <string name="widget_today_agenda_empty">No events in the next 14 days</string>
 </resources>

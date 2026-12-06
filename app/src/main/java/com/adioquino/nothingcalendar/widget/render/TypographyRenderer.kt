@@ -246,8 +246,67 @@ class TypographyRenderer(
         )
     }
 
+    fun renderAgendaGroupHeading(
+        text: String,
+        textSizeSp: Float,
+        textColor: Int,
+        separatorColor: Int,
+        maxWidthDp: Float,
+        showSeparator: Boolean,
+    ): Bitmap {
+        val displayMetrics = context.resources.displayMetrics
+        val density = displayMetrics.density
+        val widthPx = (maxWidthDp * density).toInt().coerceAtLeast(1)
+        val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            typeface = dotoTypeface
+            fontVariationSettings = "'wght' 600, 'ROND' 100"
+            textSize = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
+                textSizeSp,
+                displayMetrics,
+            )
+            color = textColor
+        }
+        val verticalPaddingPx = 2f * density
+        val fontMetrics = textPaint.fontMetrics
+        val heightPx = ceil(
+            fontMetrics.descent - fontMetrics.ascent + verticalPaddingPx * 2,
+        ).toInt().coerceAtLeast(1)
+        val horizontalPaddingPx = density
+        val renderedText = TextUtils.ellipsize(
+            text,
+            textPaint,
+            widthPx * GROUP_LABEL_MAX_WIDTH_FRACTION,
+            TextUtils.TruncateAt.END,
+        ).toString()
+        val textWidth = textPaint.measureText(renderedText)
+        val baseline = verticalPaddingPx - fontMetrics.ascent
+        val bitmap = createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawText(renderedText, horizontalPaddingPx, baseline, textPaint)
+        if (showSeparator) {
+            val lineStart = horizontalPaddingPx + textWidth + GROUP_SEPARATOR_GAP_DP * density
+            if (lineStart < widthPx) {
+                val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = separatorColor
+                    strokeWidth = density.coerceAtLeast(1f)
+                }
+                canvas.drawLine(
+                    lineStart,
+                    heightPx / 2f,
+                    widthPx.toFloat(),
+                    heightPx / 2f,
+                    linePaint,
+                )
+            }
+        }
+        return bitmap
+    }
+
     private companion object {
         const val DATE_MAX_WIDTH_FRACTION = 0.62f
+        const val GROUP_LABEL_MAX_WIDTH_FRACTION = 0.55f
+        const val GROUP_SEPARATOR_GAP_DP = 5f
     }
 }
 

@@ -4,16 +4,8 @@ import android.content.Context
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.agenda.AgendaEventFormatter
 import com.adioquino.nothingcalendar.widget.agenda.AgendaFormatStrings
-import com.adioquino.nothingcalendar.widget.agenda.AgendaWidgetPresenter
 import java.time.ZoneId
 import java.util.Locale
-
-fun createAgendaWidgetPresenter(
-    context: Context,
-    includeEndTime: Boolean = false,
-): AgendaWidgetPresenter = AgendaWidgetPresenter(
-    agendaEventFormatter(context, includeEndTime, use24HourTime = false),
-)
 
 fun createTodayAgendaEventFormatter(
     context: Context,

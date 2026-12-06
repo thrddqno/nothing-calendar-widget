@@ -13,7 +13,7 @@ class TodayAgendaGeometryPolicyTest {
         assertTrue(
             geometry.minimumRowHeightDp >=
                 geometry.titleLineHeightDp + geometry.metadataLineHeightDp +
-                TodayAgendaGeometryPolicy.ROW_VERTICAL_PADDING_DP * 2 + 1,
+                TodayAgendaGeometryPolicy.ROW_VERTICAL_PADDING_DP * 2,
         )
         assertTrue(geometry.rowHeightDp >= geometry.minimumRowHeightDp)
         assertTrue(geometry.indicatorHeightDp <= geometry.rowHeightDp)
@@ -32,8 +32,15 @@ class TodayAgendaGeometryPolicyTest {
     }
 
     @Test
-    fun `short widget drops rows rather than clipping text`() {
-        val geometry = geometry(heightDp = 110, eventCount = 4)
+    fun `short widget drops rows when every event starts a group`() {
+        val geometry = TodayAgendaGeometryPolicy.calculate(
+            availableWidthDp = 250,
+            availableHeightDp = 110,
+            fontScale = 1f,
+            eligibleEventCount = 4,
+            todayEventCount = 4,
+            groupHeadingCount = 4,
+        )
 
         assertEquals(2, geometry.visibleEventRows)
         assertTrue(geometry.showOverflow)

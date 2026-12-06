@@ -15,6 +15,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.adioquino.nothingcalendar.R
 import com.adioquino.nothingcalendar.widget.render.WidgetRefreshRequester
+//import android.graphics.Color
+//import android.view.Gravity
+//import android.widget.FrameLayout
 
 class SettingsActivity : AppCompatActivity() {
     private lateinit var permissionStatus: TextView
@@ -36,6 +39,28 @@ class SettingsActivity : AppCompatActivity() {
         permissionButton = findViewById(R.id.permission_button)
 
         permissionButton.setOnClickListener { handlePermissionAction() }
+
+        // TEMPORARY: Doto font rendering test
+//        val doto = resources.getFont(R.font.doto_variable)
+//
+//        val testView = TextView(this).apply {
+//            text = "NOV 05"
+//            textSize = 48f
+//            setTextColor(Color.WHITE)
+//            setBackgroundColor(Color.rgb(30, 30, 30))
+//            gravity = Gravity.CENTER
+//
+//            typeface = doto
+//            fontVariationSettings = "'wght' 900, 'ROND' 100"
+//        }
+//
+//        addContentView(
+//            testView,
+//            FrameLayout.LayoutParams(
+//                FrameLayout.LayoutParams.MATCH_PARENT,
+//                FrameLayout.LayoutParams.MATCH_PARENT
+//            )
+//        )
     }
 
     override fun onResume() {

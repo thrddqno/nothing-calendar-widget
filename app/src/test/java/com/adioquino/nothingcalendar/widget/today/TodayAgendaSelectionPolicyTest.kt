@@ -88,6 +88,15 @@ class TodayAgendaSelectionPolicyTest {
         assertEquals(listOf(1L, 2L), result.today.map { it.eventId })
     }
 
+    @Test
+    fun `all-day event remains visible after UTC midnight while its local date is current`() {
+        val evening = Instant.parse("2026-11-06T02:00:00Z")
+        val localPolicy = TodayAgendaSelectionPolicy(ZoneId.of("America/Los_Angeles"))
+        val allDay = event(1, "2026-11-05T00:00:00Z", "2026-11-06T00:00:00Z", allDay = true)
+
+        assertEquals(listOf(allDay), localPolicy.candidates(listOf(allDay), evening).today)
+    }
+
     private fun event(
         id: Long,
         start: String,
